@@ -1,0 +1,1630 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Judgement — The Card Game</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --gold: #c9a227;
+        --gold2: #e8c450;
+        --gold3: #8a6c10;
+        --cream: #f5ecd7;
+        --cream2: #ede0c4;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0d2a14;
+        font-family: "Crimson Pro", serif;
+        color: var(--cream);
+      }
+      body {
+        background:
+          radial-gradient(ellipse at 35% 25%, #1e5c32, #0d2a14 55%),
+          radial-gradient(ellipse at 65% 75%, #1a4a2e, #081a0a 55%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1400px;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background-image: radial-gradient(
+          circle,
+          rgba(201, 162, 39, 0.07) 1px,
+          transparent 1px
+        );
+        background-size: 36px 36px;
+      }
+
+      /* TABLE */
+      #table {
+        position: relative;
+        width: 920px;
+        height: 620px;
+        z-index: 1;
+        background: radial-gradient(
+          ellipse at 50% 48%,
+          #2d7244 0%,
+          #1a4a2e 45%,
+          #0d2a14 100%
+        );
+        border-radius: 460px/310px;
+        border: 7px solid var(--gold3);
+        box-shadow:
+          0 0 0 3px #0a1f0b,
+          0 0 0 7px var(--gold3),
+          inset 0 0 100px rgba(0, 0, 0, 0.35),
+          0 40px 120px rgba(0, 0, 0, 0.85);
+        transform: rotateX(10deg) scale(0.97);
+        transform-style: preserve-3d;
+      }
+      #table-logo {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-family: "Cinzel", serif;
+        font-size: 11px;
+        letter-spacing: 10px;
+        color: rgba(201, 162, 39, 0.15);
+        pointer-events: none;
+      }
+
+      /* SEATS */
+      .seat {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .slbl {
+        font-family: "Cinzel", serif;
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: var(--gold);
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid var(--gold3);
+        padding: 3px 9px;
+        border-radius: 16px;
+        white-space: nowrap;
+      }
+      .sscr {
+        font-size: 10px;
+        color: var(--cream2);
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(201, 162, 39, 0.25);
+        padding: 2px 7px;
+        border-radius: 8px;
+        font-family: "Cinzel", serif;
+      }
+      .sbid {
+        font-size: 9px;
+        padding: 2px 6px;
+        border-radius: 8px;
+        font-family: "Cinzel", serif;
+        white-space: nowrap;
+        border: 1px solid transparent;
+      }
+      .sbid.idle {
+        color: rgba(245, 236, 215, 0.4);
+      }
+      .sbid.pend {
+        background: rgba(201, 162, 39, 0.15);
+        color: var(--gold2);
+        border-color: var(--gold3);
+      }
+      .sbid.won {
+        background: rgba(20, 120, 60, 0.3);
+        color: #7fe0a0;
+        border-color: #2a8a50;
+      }
+      .sbid.lost {
+        background: rgba(160, 30, 30, 0.3);
+        color: #f08080;
+        border-color: #8a2020;
+      }
+      .seat.active .slbl {
+        border-color: var(--gold);
+        color: var(--gold2);
+        box-shadow: 0 0 14px rgba(201, 162, 39, 0.5);
+      }
+      .ai-cards {
+        display: flex;
+        gap: 2px;
+        margin-top: 2px;
+      }
+      .aib {
+        width: 26px;
+        height: 38px;
+        border-radius: 3px;
+        background: linear-gradient(135deg, #1a237e, #0d1654);
+        border: 1px solid rgba(100, 120, 200, 0.35);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+        font-size: 9px;
+        color: rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* TRICK */
+      #trick-area {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 320px;
+        height: 260px;
+        pointer-events: none;
+      }
+      .trick-slot {
+        position: absolute;
+      }
+      .played-card {
+        width: 64px;
+        height: 96px;
+        border-radius: 7px;
+        background: var(--cream);
+        border: 1px solid rgba(0, 0, 0, 0.15);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+        animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        position: relative;
+        overflow: hidden;
+      }
+      .played-card::before {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border: 1px solid rgba(0, 0, 0, 0.07);
+        border-radius: 4px;
+        pointer-events: none;
+      }
+      @keyframes popIn {
+        from {
+          transform: scale(0.4) translateY(-15px);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      /* HAND */
+      #hand-area {
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+      }
+      #player-hand {
+        position: relative;
+        height: 118px;
+        display: flex;
+        align-items: flex-end;
+        min-width: 200px;
+      }
+      .hcard {
+        position: absolute;
+        bottom: 0;
+        width: 64px;
+        height: 96px;
+        border-radius: 7px;
+        cursor: pointer;
+        transform-style: preserve-3d;
+        transition:
+          transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+          box-shadow 0.2s,
+          filter 0.2s;
+        box-shadow:
+          0 6px 20px rgba(0, 0, 0, 0.55),
+          0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .hcard .cf,
+      .hcard .cb {
+        position: absolute;
+        inset: 0;
+        border-radius: 7px;
+        backface-visibility: hidden;
+      }
+      .hcard .cf {
+        background: var(--cream);
+        border: 1px solid rgba(0, 0, 0, 0.15);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4px;
+        overflow: hidden;
+      }
+      .hcard .cf::before {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border: 1px solid rgba(0, 0, 0, 0.07);
+        border-radius: 4px;
+        pointer-events: none;
+      }
+      .hcard .cb {
+        background: #1a237e;
+        border: 1px solid rgba(100, 120, 200, 0.4);
+        background-image: repeating-linear-gradient(
+          45deg,
+          transparent,
+          transparent 5px,
+          rgba(255, 255, 255, 0.03) 5px,
+          rgba(255, 255, 255, 0.03) 10px
+        );
+        transform: rotateY(180deg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: rgba(255, 255, 255, 0.12);
+      }
+      .hcard:hover {
+        transform: translateY(-22px) scale(1.07) !important;
+        box-shadow:
+          0 18px 36px rgba(0, 0, 0, 0.7),
+          0 0 18px rgba(201, 162, 39, 0.3) !important;
+        z-index: 100 !important;
+      }
+      .hcard.nop {
+        filter: brightness(0.5) saturate(0.3);
+        cursor: not-allowed;
+      }
+      .hcard.nop:hover {
+        transform: none !important;
+        box-shadow:
+          0 6px 20px rgba(0, 0, 0, 0.55),
+          0 2px 4px rgba(0, 0, 0, 0.3) !important;
+        z-index: auto !important;
+      }
+
+      /* HUD */
+      #hud-round,
+      #hud-trump {
+        position: absolute;
+        top: 18px;
+        background: rgba(0, 0, 0, 0.55);
+        border: 1px solid var(--gold3);
+        border-radius: 10px;
+        padding: 7px 13px;
+        font-family: "Cinzel", serif;
+        text-align: center;
+      }
+      #hud-round {
+        left: 22px;
+      }
+      #hud-trump {
+        right: 22px;
+      }
+      .hlbl {
+        font-size: 8px;
+        letter-spacing: 2px;
+        color: var(--gold);
+        display: block;
+        margin-bottom: 1px;
+      }
+      .hval {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--cream);
+      }
+      .hsub {
+        font-size: 8px;
+        color: var(--cream2);
+        letter-spacing: 1px;
+        display: block;
+        margin-top: 1px;
+      }
+      #trump-suit-big {
+        font-size: 22px;
+      }
+
+      /* MSGBAR */
+      #msgbar {
+        position: absolute;
+        bottom: 148px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: "Cinzel", serif;
+        font-size: 12px;
+        letter-spacing: 2px;
+        color: var(--gold2);
+        background: rgba(0, 0, 0, 0.65);
+        border: 1px solid rgba(201, 162, 39, 0.3);
+        border-radius: 18px;
+        padding: 6px 18px;
+        opacity: 0;
+        transition: opacity 0.35s;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #msgbar.show {
+        opacity: 1;
+      }
+
+      /* TRICK WIN */
+      .twflash {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -55%);
+        font-family: "Cinzel", serif;
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--gold2);
+        text-shadow: 0 0 20px rgba(201, 162, 39, 0.8);
+        animation: wflash 1.4s forwards;
+        pointer-events: none;
+        z-index: 50;
+        white-space: nowrap;
+      }
+      @keyframes wflash {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -70%) scale(0.8);
+        }
+        20% {
+          opacity: 1;
+          transform: translate(-50%, -55%) scale(1.05);
+        }
+        70% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(0.95);
+        }
+      }
+
+      /* CARD TEXT */
+      .cc {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1;
+      }
+      .cc.bot {
+        transform: rotate(180deg);
+        align-self: flex-end;
+      }
+      .rk {
+        font-family: "Cinzel", serif;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .ss {
+        line-height: 1;
+      }
+      .sc {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+      .red {
+        color: #cc2200;
+      }
+      .black {
+        color: #181818;
+      }
+
+      /* OVERLAYS */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(5px);
+      }
+      .panel {
+        background: linear-gradient(150deg, #1e4e2c, #0d2414 70%);
+        border: 2px solid var(--gold3);
+        border-radius: 22px;
+        padding: 32px 40px;
+        box-shadow:
+          0 50px 120px rgba(0, 0, 0, 0.95),
+          0 0 0 1px rgba(201, 162, 39, 0.18);
+        text-align: center;
+        min-width: 380px;
+        max-width: 560px;
+        animation: panelIn 0.35s ease;
+      }
+      @keyframes panelIn {
+        from {
+          transform: translateY(-28px) scale(0.96);
+          opacity: 0;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      .panel h1 {
+        font-family: "Cinzel", serif;
+        font-size: 30px;
+        color: var(--gold);
+        margin-bottom: 6px;
+        letter-spacing: 4px;
+      }
+      .panel h2 {
+        font-family: "Cinzel", serif;
+        font-size: 20px;
+        color: var(--gold2);
+        margin-bottom: 10px;
+        letter-spacing: 2px;
+      }
+      .panel p {
+        color: var(--cream2);
+        font-size: 14px;
+        line-height: 1.65;
+        margin-bottom: 14px;
+      }
+      .divider {
+        width: 55%;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--gold3),
+          transparent
+        );
+        margin: 16px auto;
+      }
+      .btn {
+        font-family: "Cinzel", serif;
+        font-size: 13px;
+        letter-spacing: 2px;
+        background: linear-gradient(135deg, var(--gold3), var(--gold));
+        color: #0c1a07;
+        border: none;
+        border-radius: 28px;
+        padding: 11px 28px;
+        cursor: pointer;
+        box-shadow: 0 4px 18px rgba(201, 162, 39, 0.28);
+        transition: all 0.2s;
+        display: inline-block;
+        margin: 5px;
+      }
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 28px rgba(201, 162, 39, 0.45);
+      }
+      .btn:active {
+        transform: translateY(0);
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .btn.sec {
+        background: transparent;
+        color: var(--gold);
+        border: 1px solid var(--gold3);
+      }
+      .btn.sec:hover {
+        background: rgba(201, 162, 39, 0.1);
+      }
+
+      /* SETUP */
+      .prow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(201, 162, 39, 0.15);
+        margin-bottom: 8px;
+      }
+      .pnum {
+        font-family: "Cinzel", serif;
+        font-size: 11px;
+        color: var(--gold3);
+        width: 20px;
+        flex-shrink: 0;
+      }
+      .pname {
+        flex: 1;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(201, 162, 39, 0.3);
+        border-radius: 8px;
+        padding: 6px 10px;
+        color: var(--cream);
+        font-family: "Crimson Pro", serif;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .pname:focus {
+        border-color: var(--gold);
+      }
+      .ptog {
+        display: flex;
+        border: 1px solid var(--gold3);
+        border-radius: 20px;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .ptbtn {
+        font-family: "Cinzel", serif;
+        font-size: 9px;
+        letter-spacing: 0.5px;
+        padding: 5px 10px;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+        background: transparent;
+        color: var(--gold3);
+      }
+      .ptbtn.on {
+        background: var(--gold3);
+        color: #0c1a07;
+      }
+      .ptbtn:hover:not(.on) {
+        background: rgba(201, 162, 39, 0.15);
+        color: var(--gold);
+      }
+      .pcrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      .cntbtn {
+        font-family: "Cinzel", serif;
+        font-size: 16px;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(201, 162, 39, 0.15);
+        color: var(--gold2);
+        border: 1.5px solid var(--gold3);
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cntbtn:hover {
+        background: var(--gold);
+        color: #0c1a07;
+      }
+      #pcd {
+        font-family: "Cinzel", serif;
+        font-size: 26px;
+        color: var(--gold);
+        min-width: 36px;
+        text-align: center;
+      }
+
+      /* BID GRID */
+      .bgrid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin: 16px 0;
+      }
+      .bbtn {
+        font-family: "Cinzel", serif;
+        font-size: 15px;
+        font-weight: 700;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        cursor: pointer;
+        background: rgba(201, 162, 39, 0.12);
+        color: var(--gold2);
+        border: 1.5px solid var(--gold3);
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .bbtn:hover:not(:disabled) {
+        background: var(--gold);
+        color: #0c1a07;
+        transform: scale(1.12);
+      }
+      .bbtn:disabled {
+        opacity: 0.25;
+        cursor: not-allowed;
+      }
+
+      /* PLAY CARD PICKER */
+      #play-hand {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin: 12px 0;
+        max-height: 220px;
+        overflow-y: auto;
+      }
+      .pcard {
+        width: 56px;
+        height: 82px;
+        border-radius: 6px;
+        background: var(--cream);
+        border: 2px solid transparent;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 3px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+        flex-shrink: 0;
+        cursor: pointer;
+        transition:
+          transform 0.18s,
+          border-color 0.18s,
+          box-shadow 0.18s;
+      }
+      .pcard::before {
+        content: "";
+        position: absolute;
+        inset: 2px;
+        border: 1px solid rgba(0, 0, 0, 0.07);
+        border-radius: 3px;
+        pointer-events: none;
+      }
+      .pcard:hover {
+        transform: translateY(-6px);
+        border-color: var(--gold);
+        box-shadow: 0 8px 20px rgba(201, 162, 39, 0.4);
+      }
+      .pcard.sel {
+        border-color: var(--gold2);
+        transform: translateY(-10px);
+        box-shadow: 0 10px 24px rgba(201, 162, 39, 0.6);
+      }
+      .pcard.inv {
+        filter: brightness(0.4);
+        cursor: not-allowed;
+        transform: none !important;
+      }
+      .pcard .pc {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1;
+      }
+      .pcard .pc.b {
+        transform: rotate(180deg);
+        align-self: flex-end;
+      }
+      .pcard .pcr {
+        font-family: "Cinzel", serif;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .pcard .pcs {
+        font-size: 9px;
+      }
+      .pcard .pcc {
+        font-size: 24px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+
+      /* SCORE TABLE */
+      .stbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        margin-top: 8px;
+      }
+      .stbl th {
+        font-family: "Cinzel", serif;
+        font-size: 9px;
+        letter-spacing: 1px;
+        color: var(--gold);
+        border-bottom: 1px solid var(--gold3);
+        padding: 5px 7px;
+        text-align: center;
+      }
+      .stbl td {
+        padding: 4px 7px;
+        text-align: center;
+        border-bottom: 1px solid rgba(201, 162, 39, 0.1);
+        color: var(--cream2);
+      }
+      .stbl tr:last-child td {
+        border-bottom: none;
+      }
+      .stbl td:first-child {
+        text-align: left;
+        font-family: "Cinzel", serif;
+        font-size: 10px;
+      }
+      .pos {
+        color: #7fe0a0;
+      }
+      .neg {
+        color: #f08080;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- TABLE -->
+    <div id="table" style="display: none">
+      <div id="table-logo">⚜ &nbsp; JUDGEMENT &nbsp; ⚜</div>
+      <div id="hud-round">
+        <span class="hlbl">ROUND</span><span class="hval" id="hud-rnum">1</span
+        ><span class="hsub" id="hud-cards">7 cards</span>
+      </div>
+      <div id="hud-trump">
+        <span class="hlbl">TRUMP</span><span id="trump-suit-big">♠</span
+        ><span class="hsub" id="trump-name-txt">Spades</span>
+      </div>
+      <div id="trick-area"></div>
+      <div id="hand-area">
+        <div
+          style="
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+          "
+          id="p0hud"
+        ></div>
+        <div id="player-hand"></div>
+      </div>
+      <div id="msgbar"></div>
+    </div>
+
+    <!-- START -->
+    <div class="overlay" id="start-screen">
+      <div class="panel">
+        <h1>⚜ JUDGEMENT</h1>
+        <p
+          style="
+            font-size: 11px;
+            letter-spacing: 4px;
+            color: var(--gold);
+            margin-bottom: 6px;
+          "
+        >
+          THE CARD GAME
+        </p>
+        <div class="divider"></div>
+        <p>
+          Bid exactly the tricks you'll win — or break.<br />2 to 9 players. Mix
+          AI and physical players freely.
+        </p>
+        <button class="btn" onclick="showSetup()">HOST A GAME</button>
+        <button class="btn sec" onclick="quickRules()">RULES</button>
+      </div>
+    </div>
+
+    <!-- SETUP -->
+    <div class="overlay" id="setup-screen" style="display: none">
+      <div class="panel" style="min-width: 480px; padding: 28px 36px">
+        <h2>⚙ GAME SETUP</h2>
+        <p style="margin-bottom: 14px">Set player count, names, and type.</p>
+        <div class="pcrow">
+          <button class="cntbtn" onclick="chgCnt(-1)">−</button>
+          <span id="pcd">4</span>
+          <button class="cntbtn" onclick="chgCnt(1)">+</button>
+          <span
+            style="
+              font-size: 12px;
+              color: var(--cream2);
+              font-family: &quot;Cinzel&quot;, serif;
+              letter-spacing: 1px;
+            "
+            >PLAYERS</span
+          >
+        </div>
+        <div id="prowwrap"></div>
+        <div class="divider"></div>
+        <button class="btn" onclick="startGame()">DEAL THE CARDS</button>
+        <button class="btn sec" onclick="ss('start-screen')">BACK</button>
+      </div>
+    </div>
+
+    <!-- BID PANEL -->
+    <div class="overlay" id="bid-panel" style="display: none">
+      <div class="panel">
+        <h2 id="bid-title">PLACE YOUR BID</h2>
+        <p id="bid-ctx"></p>
+        <div class="bgrid" id="bgrid"></div>
+        <p
+          id="bid-note"
+          style="
+            font-size: 11px;
+            color: rgba(245, 236, 215, 0.45);
+            min-height: 16px;
+          "
+        ></p>
+      </div>
+    </div>
+
+    <!-- PASS SCREEN -->
+    <div class="overlay" id="pass-screen" style="display: none">
+      <div class="panel">
+        <h2>📱 PASS THE DEVICE</h2>
+        <p>
+          Hand the device to
+          <strong id="pass-name" style="color: var(--gold2)"></strong>.<br />
+          Press the button when ready.
+        </p>
+        <button class="btn" id="pass-btn" onclick="revealForPlayer()">
+          SHOW MY HAND
+        </button>
+        <p
+          style="
+            font-size: 11px;
+            color: rgba(245, 236, 215, 0.35);
+            margin-top: 10px;
+          "
+        >
+          Other players: look away! 👀
+        </p>
+      </div>
+    </div>
+
+    <!-- PLAY PICKER -->
+    <div class="overlay" id="play-screen" style="display: none">
+      <div class="panel" style="min-width: 420px">
+        <h2 id="play-title">YOUR TURN</h2>
+        <p id="play-ctx" style="margin-bottom: 4px"></p>
+        <div id="play-hand"></div>
+        <p
+          id="play-note"
+          style="
+            font-size: 11px;
+            color: rgba(245, 236, 215, 0.45);
+            min-height: 14px;
+            margin-bottom: 10px;
+          "
+        ></p>
+        <button class="btn" id="play-confirm" onclick="confirmPlay()" disabled>
+          PLAY CARD
+        </button>
+      </div>
+    </div>
+
+    <!-- ROUND RESULT -->
+    <div class="overlay" id="round-result" style="display: none">
+      <div class="panel">
+        <h2 id="rr-title">ROUND RESULTS</h2>
+        <div class="divider"></div>
+        <table class="stbl" id="rr-tbl"></table>
+        <div class="divider"></div>
+        <button class="btn" id="rr-btn" onclick="nextRound()">
+          NEXT ROUND
+        </button>
+      </div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div class="overlay" id="game-over" style="display: none">
+      <div class="panel">
+        <h1 id="go-title">GAME OVER</h1>
+        <p id="go-sub" style="color: var(--gold2)"></p>
+        <div class="divider"></div>
+        <table class="stbl" id="go-tbl"></table>
+        <div class="divider"></div>
+        <button class="btn" onclick="location.reload()">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <script>
+      // ━━━ CONSTANTS ━━━
+      const SUITS = ["♠", "♦", "♣", "♥"],
+        SNAMES = ["Spades", "Diamonds", "Clubs", "Hearts"];
+      const RANKS = [
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "J",
+        "Q",
+        "K",
+        "A",
+      ];
+      const RV = {
+        2: 2,
+        3: 3,
+        4: 4,
+        5: 5,
+        6: 6,
+        7: 7,
+        8: 8,
+        9: 9,
+        10: 10,
+        J: 11,
+        Q: 12,
+        K: 13,
+        A: 14,
+      };
+      const TC = ["♠", "♦", "♣", "♥", null],
+        TN = ["Spades", "Diamonds", "Clubs", "Hearts", "No Trump"];
+      const SC = {
+        "♠": "black",
+        "♦": "red",
+        "♣": "black",
+        "♥": "red",
+      };
+      const DNAMES = [
+        "You",
+        "Alex",
+        "Morgan",
+        "Riley",
+        "Jordan",
+        "Casey",
+        "Quinn",
+        "Drew",
+        "Sam",
+      ];
+
+      // ━━━ SETUP ━━━
+      let CFG = {
+        count: 4,
+        players: Array.from({ length: 9 }, (_, i) => ({
+          name: DNAMES[i],
+          type: i === 0 ? "human" : "ai",
+        })),
+      };
+      let G = {};
+
+      function ss(id) {
+        [
+          "start-screen",
+          "setup-screen",
+          "bid-panel",
+          "pass-screen",
+          "play-screen",
+          "round-result",
+          "game-over",
+        ].forEach((x) => {
+          const e = document.getElementById(x);
+          if (e) e.style.display = "none";
+        });
+        const el = document.getElementById(id);
+        if (el) el.style.display = "flex";
+      }
+      function showSetup() {
+        ss("setup-screen");
+        renderSetup();
+      }
+      function chgCnt(d) {
+        CFG.count = Math.max(2, Math.min(9, CFG.count + d));
+        document.getElementById("pcd").textContent = CFG.count;
+        renderSetup();
+      }
+
+      function renderSetup() {
+        const el = document.getElementById("prowwrap");
+        el.innerHTML = "";
+        for (let i = 0; i < CFG.count; i++) {
+          const p = CFG.players[i];
+          const row = document.createElement("div");
+          row.className = "prow";
+          row.innerHTML = `<span class="pnum">${i + 1}</span>
+            <input class="pname" value="${p.name}" maxlength="12" oninput="CFG.players[${i}].name=this.value||'P${i + 1}'">
+            <div class="ptog">
+              <button class="ptbtn ${p.type === "human" ? "on" : ""}" id="ht${i}" onclick="stype(${i},'human')">👤 Human</button>
+              <button class="ptbtn ${p.type === "ai" ? "on" : ""}" id="at${i}" onclick="stype(${i},'ai')">🤖 AI</button>
+            </div>`;
+          el.appendChild(row);
+        }
+      }
+      function stype(i, t) {
+        CFG.players[i].type = t;
+        document.getElementById("ht" + i).className =
+          "type-btn ptbtn " + (t === "human" ? "on" : "");
+        document.getElementById("at" + i).className =
+          "type-btn ptbtn " + (t === "ai" ? "on" : "");
+      }
+
+      // ━━━ GAME INIT ━━━
+      function buildRounds(n) {
+        const max = Math.min(7, Math.floor(52 / n));
+        const seq = [];
+        for (let i = max; i >= 1; i--) seq.push(i);
+        for (let i = 2; i <= max; i++) seq.push(i);
+        return seq.map((c, i) => ({
+          cards: c,
+          trump: TC[i % 5],
+          trumpName: TN[i % 5],
+          start: i % n,
+        }));
+      }
+      function mkDeck() {
+        const d = [];
+        for (const s of SUITS)
+          for (const r of RANKS) d.push({ s, r, v: RV[r] });
+        return d;
+      }
+      function shuffle(a) {
+        let i = a.length;
+        while (i) {
+          const j = Math.floor(Math.random() * i--);
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function startGame() {
+        const n = CFG.count;
+        const players = CFG.players
+          .slice(0, n)
+          .map((p) => ({ name: p.name || "P?", type: p.type }));
+        G = {
+          n,
+          players,
+          rounds: buildRounds(n),
+          round: 0,
+          scores: Array(n).fill(0),
+          hands: [],
+          bids: [],
+          tricks: [],
+          trick: Array(n).fill(null),
+          leadSuit: null,
+          leader: 0,
+          cur: 0,
+          phase: "bid",
+          selIdx: null,
+          pendMode: null,
+          pendP: null,
+        };
+        document.getElementById("table").style.display = "block";
+        ss("__none__");
+        buildSeats();
+        beginRound();
+      }
+
+      // ━━━ TABLE SEATS ━━━
+      function getSeatXY(i, n) {
+        // i=0 at bottom. Clockwise. Ellipse 920x620.
+        const angle = Math.PI / 2 + (i / n) * 2 * Math.PI;
+        const rx = 920 * 0.42,
+          ry = 620 * 0.41,
+          cx = 460,
+          cy = 310;
+        return { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
+      }
+      function buildSeats() {
+        document.querySelectorAll(".seat").forEach((s) => s.remove());
+        const tbl = document.getElementById("table");
+        for (let i = 1; i < G.n; i++) {
+          // player 0 uses hand-area
+          const { x, y } = getSeatXY(i, G.n);
+          const seat = document.createElement("div");
+          seat.className = "seat";
+          seat.id = "seat" + i;
+          seat.style.cssText = `left:${x}px;top:${y}px;transform:translate(-50%,-50%)`;
+          const p = G.players[i];
+          seat.innerHTML = `<div class="slbl" id="slbl${i}">${p.name} <span style="font-size:8px">${p.type === "ai" ? "🤖" : "👤"}</span></div>
+            <div class="sscr" id="sscr${i}">0 pts</div>
+            <div class="sbid idle" id="sbid${i}">—</div>
+            <div class="ai-cards" id="scards${i}"></div>`;
+          tbl.appendChild(seat);
+        }
+      }
+      function renderAICards(p, n) {
+        const el = document.getElementById("scards" + p);
+        if (!el) return;
+        el.innerHTML = "";
+        for (let i = 0; i < Math.min(n, 9); i++)
+          el.innerHTML += `<div class="aib">★</div>`;
+      }
+
+      // ━━━ ROUND ━━━
+      function beginRound() {
+        const rd = G.rounds[G.round],
+          n = G.n;
+        G.bids = Array(n).fill(null);
+        G.tricks = Array(n).fill(0);
+        G.trick = Array(n).fill(null);
+        G.leadSuit = null;
+        G.leader = rd.start;
+        G.cur = rd.start;
+        G.phase = "bid";
+        G.selIdx = null;
+        const deck = shuffle(mkDeck());
+        G.hands = Array.from({ length: n }, (_, p) =>
+          deck.slice(p * rd.cards, (p + 1) * rd.cards),
+        );
+        // HUD
+        document.getElementById("hud-rnum").textContent = G.round + 1;
+        document.getElementById("hud-cards").textContent =
+          rd.cards + " card" + (rd.cards > 1 ? "s" : "");
+        const ts = document.getElementById("trump-suit-big");
+        ts.textContent = rd.trump || "—";
+        ts.className = rd.trump ? SC[rd.trump] : "";
+        document.getElementById("trump-name-txt").textContent = rd.trumpName;
+        updateBadges();
+        for (let p = 1; p < n; p++) renderAICards(p, rd.cards);
+        renderP0Hand();
+        renderTrick();
+        updateActive();
+        startBidding();
+      }
+
+      // ━━━ BIDDING ━━━
+      function startBidding() {
+        G.cur = G.rounds[G.round].start;
+        bidTurn();
+      }
+      function bidTurn() {
+        updateActive();
+        if (G.bids.every((b) => b !== null)) {
+          startPlay();
+          return;
+        }
+        const p = G.cur;
+        if (G.players[p].type === "ai") {
+          setTimeout(() => aiBid(p), 450);
+        } else {
+          if (p === 0) {
+            openBidUI(p);
+          } else {
+            openPass(p, "bid");
+          }
+        }
+      }
+      function openBidUI(p) {
+        const rd = G.rounds[G.round];
+        const placed = G.bids.filter((b) => b !== null).length;
+        const isLast = placed === G.n - 1;
+        const sumOth = G.bids.reduce((a, b) => a + (b ?? 0), 0);
+        const forb = isLast ? rd.cards - sumOth : null;
+        document.getElementById("bid-title").textContent =
+          `${G.players[p].name} — PLACE BID`;
+        document.getElementById("bid-ctx").textContent =
+          `Round ${G.round + 1} · ${rd.cards} cards · Trump: ${rd.trumpName}`;
+        document.getElementById("bid-note").textContent =
+          forb !== null && forb >= 0 && forb <= rd.cards
+            ? `Cannot bid ${forb} (total would equal cards)`
+            : "";
+        const grid = document.getElementById("bgrid");
+        grid.innerHTML = "";
+        for (let b = 0; b <= rd.cards; b++) {
+          const btn = document.createElement("button");
+          btn.className = "bbtn";
+          btn.textContent = b;
+          btn.disabled = forb !== null && b === forb;
+          btn.onclick = () => {
+            ss("__none__");
+            commitBid(p, b);
+          };
+          grid.appendChild(btn);
+        }
+        ss("bid-panel");
+      }
+      function commitBid(p, b) {
+        G.bids[p] = b;
+        updateBadges();
+        G.cur = (G.cur + 1) % G.n;
+        bidTurn();
+      }
+      function aiBid(p) {
+        const rd = G.rounds[G.round];
+        const placed = G.bids.filter((b) => b !== null).length;
+        const isLast = placed === G.n - 1;
+        const sumOth = G.bids.reduce((a, b) => a + (b ?? 0), 0);
+        const forb = isLast ? rd.cards - sumOth : null;
+        let est = 0;
+        for (const c of G.hands[p]) {
+          if (c.s === rd.trump && c.v >= 10) est += 0.85;
+          else if (c.v >= 14) est += 0.75;
+          else if (c.v >= 12) est += 0.45;
+          else if (c.v >= 10) est += 0.2;
+        }
+        let bid = Math.round(est);
+        bid = Math.max(0, Math.min(bid, rd.cards));
+        if (forb !== null) {
+          if (bid === forb) bid = bid > 0 ? bid - 1 : bid + 1;
+          if (bid === forb || bid < 0 || bid > rd.cards) {
+            for (let b = 0; b <= rd.cards; b++) {
+              if (b !== forb) {
+                bid = b;
+                break;
+              }
+            }
+          }
+        }
+        G.bids[p] = bid;
+        updateBadges();
+        showMsg(`${G.players[p].name} bids ${bid}`, 900);
+        G.cur = (G.cur + 1) % G.n;
+        bidTurn();
+      }
+
+      // ━━━ PASS SCREEN ━━━
+      function openPass(p, mode) {
+        G.pendP = p;
+        G.pendMode = mode;
+        document.getElementById("pass-name").textContent = G.players[p].name;
+        document.getElementById("pass-btn").textContent =
+          mode === "bid" ? "SHOW HAND & BID" : "SHOW HAND & PLAY";
+        ss("pass-screen");
+      }
+      function revealForPlayer() {
+        ss("__none__");
+        if (G.pendMode === "bid") openBidUI(G.pendP);
+        else openPlayUI(G.pendP);
+      }
+
+      // ━━━ PLAY ━━━
+      function startPlay() {
+        G.phase = "play";
+        G.cur = G.leader;
+        G.trick = Array(G.n).fill(null);
+        G.leadSuit = null;
+        renderP0Hand();
+        renderTrick();
+        updateActive();
+        playTurn();
+      }
+      function playTurn() {
+        updateActive();
+        const p = G.cur;
+        if (G.players[p].type === "ai") {
+          showMsg(`${G.players[p].name} is thinking…`, 900);
+          setTimeout(() => aiPlay(p), 600);
+        } else {
+          if (p === 0) {
+            showMsg("Your turn — play a card", 3000);
+          } else {
+            openPass(p, "play");
+          }
+        }
+      }
+      function canPlay(card, hand) {
+        if (!G.leadSuit) return true;
+        const has = hand.some((c) => c.s === G.leadSuit);
+        return has ? card.s === G.leadSuit : true;
+      }
+      function handleP0Card(idx) {
+        if (G.cur !== 0 || G.phase !== "play") return;
+        const card = G.hands[0][idx];
+        if (!canPlay(card, G.hands[0])) {
+          showMsg("Follow suit!");
+          return;
+        }
+        doPlay(0, idx);
+      }
+      function openPlayUI(p) {
+        G.selIdx = null;
+        const rd = G.rounds[G.round],
+          hand = G.hands[p];
+        document.getElementById("play-title").textContent =
+          `${G.players[p].name} — PLAY`;
+        document.getElementById("play-ctx").textContent =
+          `Round ${G.round + 1} · ${G.tricks[p]}/${G.bids[p]} tricks · Trump: ${rd.trumpName}${G.leadSuit ? " · Lead suit: " + G.leadSuit : ""}`;
+        document.getElementById("play-note").textContent =
+          G.leadSuit && hand.some((c) => c.s === G.leadSuit)
+            ? `Must follow suit: ${G.leadSuit} `
+            : " ";
+        const ph = document.getElementById("play-hand");
+        ph.innerHTML = "";
+        hand.forEach((card, i) => {
+          const ok = canPlay(card, hand),
+            col = SC[card.s];
+          const div = document.createElement("div");
+          div.className = "pcard" + (ok ? "" : " inv");
+          div.innerHTML = mkPCardHTML(card, col);
+          if (ok) {
+            div.onclick = () => {
+              G.selIdx = i;
+              ph.querySelectorAll(".pcard").forEach((d) =>
+                d.classList.remove("sel"),
+              );
+              div.classList.add("sel");
+              document.getElementById("play-confirm").disabled = false;
+            };
+          }
+          ph.appendChild(div);
+        });
+        document.getElementById("play-confirm").disabled = true;
+        ss("play-screen");
+      }
+      function confirmPlay() {
+        if (G.selIdx === null) return;
+        ss("__none__");
+        doPlay(G.pendP, G.selIdx);
+      }
+      function doPlay(p, idx) {
+        const card = G.hands[p].splice(idx, 1)[0];
+        if (!G.leadSuit) G.leadSuit = card.s;
+        G.trick[p] = card;
+        renderTrick();
+        if (p === 0) renderP0Hand();
+        else renderAICards(p, G.hands[p].length);
+        const played = G.trick.filter((c) => c).length;
+        if (played === G.n) {
+          setTimeout(resolveTrick, 900);
+        } else {
+          G.cur = (G.cur + 1) % G.n;
+          updateActive();
+          playTurn();
+        }
+      }
+      function aiPlay(p) {
+        const rd = G.rounds[G.round],
+          hand = G.hands[p];
+        let pool = hand;
+        if (G.leadSuit) {
+          const has = hand.some((c) => c.s === G.leadSuit);
+          if (has) pool = hand.filter((c) => c.s === G.leadSuit);
+        }
+        const need = G.bids[p] - G.tricks[p];
+        const best = getWinner();
+        let pick;
+        if (need > 0) {
+          const win = pool.filter((c) => beats(c, best?.card, rd.trump));
+          pick = win.length
+            ? win.reduce((a, b) => (a.v < b.v ? a : b))
+            : pool.reduce((a, b) => (a.v < b.v ? a : b));
+        } else {
+          const lose = pool.filter((c) => !beats(c, best?.card, rd.trump));
+          pick = lose.length
+            ? lose.reduce((a, b) => (a.v < b.v ? a : b))
+            : pool.reduce((a, b) => (a.v < b.v ? a : b));
+        }
+        doPlay(p, hand.indexOf(pick));
+      }
+      function beats(card, best, trump) {
+        if (!best) return true;
+        const lead = G.leadSuit;
+        const ct = trump && card.s === trump,
+          bt = trump && best.s === trump;
+        if (ct && !bt) return true;
+        if (!ct && bt) return false;
+        if (card.s === best.s) return card.v > best.v;
+        if (card.s === lead && best.s !== lead) return true;
+        return false;
+      }
+      function getWinner() {
+        const played = G.trick
+          .map((c, i) => (c ? { card: c, player: i } : null))
+          .filter(Boolean);
+        if (!played.length) return null;
+        return played.reduce(
+          (b, c) =>
+            !b || beats(c.card, b.card, G.rounds[G.round].trump) ? c : b,
+          null,
+        );
+      }
+      function resolveTrick() {
+        const w = getWinner();
+        const wp = w.player;
+        G.tricks[wp]++;
+        updateBadges();
+        const f = document.createElement("div");
+        f.className = "twflash";
+        f.textContent = `${G.players[wp].name} wins!`;
+        document.getElementById("table").appendChild(f);
+        setTimeout(() => f.remove(), 1400);
+        setTimeout(() => {
+          G.trick = Array(G.n).fill(null);
+          G.leadSuit = null;
+          renderTrick();
+          if (G.hands[0].length === 0) {
+            G.phase = "over";
+            setTimeout(showRoundResult, 500);
+          } else {
+            G.leader = wp;
+            G.cur = wp;
+            renderP0Hand();
+            updateActive();
+            playTurn();
+          }
+        }, 1000);
+      }
+
+      // ━━━ SCORING ━━━
+      function calcDelta(b, t) {
+        return b === t ? (b + 1) * 10 + b : -(Math.abs(b - t) * 10 + (b + 1));
+      }
+      function showRoundResult() {
+        const deltas = G.bids.map((b, p) => calcDelta(b, G.tricks[p]));
+        G.scores = G.scores.map((s, p) => s + deltas[p]);
+        let h = `<tr><th>Player</th><th>Type</th><th>Bid</th><th>Made</th><th>Δ</th><th>Total</th></tr>`;
+        for (let p = 0; p < G.n; p++) {
+          const d = deltas[p];
+          h += `<tr><td>${G.players[p].name}</td><td>${G.players[p].type === "ai" ? "🤖" : "👤"}</td>
+            <td>${G.bids[p]}</td><td>${G.tricks[p]}</td>
+            <td class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : ""}${d}</td><td>${G.scores[p]}</td></tr>`;
+        }
+        document.getElementById("rr-tbl").innerHTML = h;
+        document.getElementById("rr-title").textContent =
+          `ROUND ${G.round + 1} RESULTS`;
+        const last = G.round >= G.rounds.length - 1;
+        document.getElementById("rr-btn").textContent = last
+          ? "FINAL RESULTS"
+          : "NEXT ROUND";
+        ss("round-result");
+      }
+      function nextRound() {
+        G.round++;
+        if (G.round >= G.rounds.length) {
+          showGameOver();
+          return;
+        }
+        ss("__none__");
+        beginRound();
+      }
+      function showGameOver() {
+        const sorted = [...G.scores.map((s, i) => ({ s, i }))].sort(
+          (a, b) => b.s - a.s,
+        );
+        const w = sorted[0];
+        document.getElementById("go-title").textContent =
+          w.i === 0 ? "🏆 YOU WIN!" : G.players[w.i].name + " WINS!";
+        document.getElementById("go-sub").textContent =
+          `${G.players[w.i].name} — ${w.s} points`;
+        let h = `<tr><th>Rank</th><th>Player</th><th>Type</th><th>Score</th></tr>`;
+        sorted.forEach((x, r) => {
+          h += `<tr><td>${r + 1}</td><td>${G.players[x.i].name}</td><td>${G.players[x.i].type === "ai" ? "🤖" : "👤"}</td>
+            <td class="${r === 0 ? "pos" : ""}">${x.s}</td></tr>`;
+        });
+        document.getElementById("go-tbl").innerHTML = h;
+        ss("game-over");
+      }
+
+      // ━━━ RENDER ━━━
+      function ccs(rank, suit, col, fs, fss, fsc) {
+        // card corner HTML
+        const c = col === "red" ? "#cc2200" : "#181818";
+        return `<div class="cc"><span class="rk" style="font-size:${fs}px;color:${c}">${rank}</span>
+          <span class="ss" style="font-size:${fss}px;color:${c}">${suit}</span></div>
+          <span class="sc" style="font-size:${fsc}px;color:${c}">${suit}</span>
+          <div class="cc bot"><span class="rk" style="font-size:${fs}px;color:${c}">${rank}</span>
+          <span class="ss" style="font-size:${fss}px;color:${c}">${suit}</span></div>`;
+      }
+      function mkPCardHTML(card, col) {
+        const c = col === "red" ? "#cc2200" : "#181818";
+        return `<div class="pc"><span class="pcr" style="color:${c}">${card.r}</span>
+          <span class="pcs" style="color:${c}">${card.s}</span></div>
+          <span class="pcc" style="color:${c}">${card.s}</span>
+          <div class="pc b"><span class="pcr" style="color:${c}">${card.r}</span>
+          <span class="pcs" style="color:${c}">${card.s}</span></div>`;
+      }
+      function renderP0Hand() {
+        const hand = G.hands[0],
+          el = document.getElementById("player-hand");
+        el.innerHTML = "";
+        if (!hand?.length) return;
+        const n = hand.length,
+          step = Math.min(36, Math.floor(480 / Math.max(n, 1)));
+        el.style.width = (n - 1) * step + 80 + "px";
+        hand.forEach((card, i) => {
+          const frac = n > 1 ? i / (n - 1) : 0.5,
+            rot = (frac - 0.5) * 16,
+            lift = Math.abs(frac - 0.5) * -6;
+          const div = document.createElement("div");
+          div.className = "hcard";
+          div.style.cssText = `left:${i * step}px;transform:rotate(${rot}deg) translateY(${lift}px);z-index:${i}`;
+          const col = SC[card.s];
+          const notok =
+            G.phase === "play" && G.cur === 0 && !canPlay(card, hand);
+          if (notok) div.classList.add("nop");
+          div.innerHTML = `<div class="cf">${ccs(card.r, card.s, col, 13, 11, 32)}</div><div class="cb">★</div>`;
+          if (G.phase === "play" && G.cur === 0)
+            div.onclick = () => handleP0Card(i);
+          el.appendChild(div);
+        });
+        // P0 hud
+        const hud = document.getElementById("p0hud");
+        hud.innerHTML = `<div class="slbl">${G.players[0].name} 👤</div>
+          <div class="sscr">${G.scores[0]} pts</div>
+          <div class="sbid ${G.bids[0] !== null ? "pend" : "idle"}">${G.bids[0] !== null ? G.tricks[0] + "/" + G.bids[0] + " hands" : "—"}</div>`;
+      }
+      function renderTrick() {
+        const el = document.getElementById("trick-area");
+        el.innerHTML = "";
+        const W = 320,
+          H = 260,
+          cx = W / 2,
+          cy = H / 2;
+        for (let p = 0; p < G.n; p++) {
+          const card = G.trick[p];
+          if (!card) continue;
+          const angle = Math.PI / 2 + (p / G.n) * 2 * Math.PI;
+          const rx = W * 0.37,
+            ry = H * 0.35;
+          const x = cx + rx * Math.cos(angle),
+            y = cy + ry * Math.sin(angle);
+          const slot = document.createElement("div");
+          slot.className = "trick-slot";
+          slot.style.cssText = `left:${x - 32}px;top:${y - 48}px;`;
+          const col = SC[card.s];
+          slot.innerHTML = `<div class="played-card">${ccs(card.r, card.s, col, 13, 11, 32)}</div>`;
+          el.appendChild(slot);
+        }
+      }
+      function updateBadges() {
+        for (let p = 1; p < G.n; p++) {
+          const scr = document.getElementById("sscr" + p);
+          const bid = document.getElementById("sbid" + p);
+          if (scr) scr.textContent = G.scores[p] + " pts";
+          if (bid) {
+            if (G.bids[p] === null) {
+              bid.textContent = "—";
+              bid.className = "sbid idle";
+            } else {
+              bid.textContent = `${G.tricks[p]}/${G.bids[p]}`;
+              bid.className =
+                "sbid " +
+                (G.phase === "over"
+                  ? G.tricks[p] === G.bids[p]
+                    ? "won"
+                    : "lost"
+                  : "pend");
+            }
+          }
+        }
+        // p0 hand updates through renderP0Hand
+        renderP0Hand();
+      }
+      function updateActive() {
+        for (let p = 1; p < G.n; p++) {
+          const s = document.getElementById("seat" + p);
+          if (s)
+            s.classList.toggle("active", p === G.cur && G.phase !== "over");
+        }
+      }
+      function showMsg(m, d = 1800) {
+        const el = document.getElementById("msgbar");
+        el.textContent = m;
+        el.classList.add("show");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove("show"), d);
+      }
+      function quickRules() {
+        alert(
+          "JUDGEMENT — RULES\n\n• 2–9 players, standard 52-card deck\n• Cards dealt per round: e.g. with 4 players: 7,6,5,4,3,2,1,2,...,7\n• Trump cycles each round: ♠ ♦ ♣ ♥ then No Trump\n\nBIDDING\n• Each player bids tricks they'll win\n• Total bids CANNOT equal cards dealt — someone must break!\n• Last bidder is told the forbidden number\n\nPLAYING\n• Must follow the led suit if possible\n• Trump beats all other suits\n• No trump round: highest led-suit card wins\n\nSCORING (High Incentive)\n• Exact bid: +(bid+1)×10 + bid\n• Wrong bid: −(|difference|×10 + bid+1)\n\nPhysical players: device is passed around each turn. AI plays automatically.",
+        );
+      }
+    </script>
+  </body>
+</html>
